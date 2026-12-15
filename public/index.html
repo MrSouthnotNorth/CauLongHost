@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cầu Lông Chung - Thu Tiền & Chia Buổi VietQR</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="banks.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <!-- Header / Top Corner HOST Switch -->
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2L8 9h8l-4-7z" />
+            <path d="M8 9l-2.5 8.5a2 2 0 0 0 1.9 2.5h9.2a2 2 0 0 0 1.9-2.5L16 9" />
+            <circle cx="12" cy="18.5" r="2.2" fill="currentColor" />
+          </svg>
+        </div>
+        <div>
+          <h1 id="clubTitle" class="brand-title">Nhóm Cầu Lông Chung</h1>
+          <p class="brand-subtitle">Chia tiền sân, nước, ăn uống &amp; thanh toán VietQR</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="modeBadge" class="mode-badge mode-member">
+          <span class="dot"></span>
+          <span id="modeBadgeText">Chế độ: Người tự đăng kí</span>
+        </div>
+
+        <button id="btnAddSessionTop" class="btn btn-primary hidden" type="button">
+          <span>+ Nhóm đánh</span>
+        </button>
+
+        <button id="btnHostSettings" class="btn btn-secondary hidden" type="button">
+          <span>⚙️ Cài đặt QR &amp; HOST</span>
+        </button>
+
+        <button id="btnSwitchHost" class="btn btn-host" type="button">
+          <span>🔐 HOST</span>
+        </button>
+
+        <button id="btnLogoutHost" class="btn btn-outline hidden" type="button">
+          <span>↩️ Về Tự đăng kí</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- Offline / Local Mode Notice if opened via file:// -->
+    <div id="storageModeBanner" class="notice-banner notice-warning hidden"></div>
+
+    <!-- Role Info Banner -->
+    <section id="roleBanner" class="role-banner role-banner-member">
+      <div class="role-banner-text">
+        <strong id="roleBannerTitle">Chế độ mặc định: Người tự đăng kí</strong>
+        <p id="roleBannerDesc">
+          Bạn có thể thêm tên thành viên, tự chọn tên vào từng mục của buổi đánh và bấm Thanh toán (VietQR).
+          Không thể xoá dữ liệu — nếu cần xoá vui lòng <span class="highlight-contact">LIÊN HỆ RIÊNG NAM ĐỂ XOÁ</span>.
+        </p>
+      </div>
+      <div class="role-banner-actions">
+        <button id="btnBannerNewSession" class="btn btn-primary" type="button">
+          <span>+ Nhóm đánh</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Shared Member Directory -->
+    <section class="card members-card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">👥 Thành viên đánh chung</h2>
+          <p class="card-subtitle">
+            Thêm tên một lần ở đây, sau đó vào từng buổi chỉ cần bấm chọn.
+            <span id="memberDeleteHint" class="text-danger-soft"> • Muốn xoá thành viên: LIÊN HỆ RIÊNG NAM ĐỂ XOÁ</span>
+          </p>
+        </div>
+        <span id="memberCountBadge" class="pill pill-neutral">0 thành viên</span>
+      </div>
+
+      <form id="addMemberForm" class="inline-form">
+        <input
+          id="newMemberName"
+          type="text"
+          class="input"
+          placeholder="Nhập tên thành viên mới (VD: Minh, Hùng, Thảo...)"
+          maxlength="50"
+          required
+        />
+        <input
+          id="newMemberNote"
+          type="text"
+          class="input input-note"
+          placeholder="Ghi chú/SĐT (tuỳ chọn)"
+          maxlength="60"
+        />
+        <button class="btn btn-primary" type="submit">+ Thêm thành viên</button>
+      </form>
+
+      <div id="memberChipsList" class="member-chips-grid"></div>
+    </section>
+
+    <!-- Sessions Toolbar -->
+    <section class="sessions-toolbar">
+      <div class="toolbar-left">
+        <h2 class="section-heading">🏸 Danh sách Nhóm đánh / Buổi đánh</h2>
+        <div class="filter-tabs" role="tablist">
+          <button class="filter-tab active" data-filter="all" type="button">Tất cả</button>
+          <button class="filter-tab" data-filter="unpaid" type="button">Chưa thu đủ</button>
+          <button class="filter-tab" data-filter="paid" type="button">Đã thu đủ</button>
+        </div>
+      </div>
+
+      <div class="toolbar-right">
+        <button id="btnToggleAllSessions" class="btn btn-sm btn-outline" type="button">
+          ▾ Thu gọn tất cả
+        </button>
+        <input
+          id="sessionSearchInput"
+          type="search"
+          class="input search-input"
+          placeholder="Tìm theo ngày, tên buổi hoặc tên thành viên..."
+        />
+        <button id="btnToolbarAddSession" class="btn btn-primary" type="button">
+          + Nhóm đánh
+        </button>
+      </div>
+    </section>
+
+    <!-- Sessions Container -->
+    <section id="sessionsList" class="sessions-list"></section>
+  </main>
+
+  <!-- Sticky Bottom-Corner Overall Summary Widget -->
+  <aside id="summaryCornerWidget" class="summary-corner" aria-label="Tổng kết chung">
+    <div class="summary-corner-header" id="summaryCornerToggle">
+      <div class="summary-corner-title">
+        <span class="summary-icon">📊</span>
+        <span>Tổng kết chung</span>
+      </div>
+      <button id="btnToggleSummaryCorner" class="btn-icon-sm" type="button" title="Mở rộng / Thu gọn">
+        ▾
+      </button>
+    </div>
+    <div id="summaryCornerBody" class="summary-corner-body">
+      <div class="summary-kpi-grid">
+        <div class="summary-kpi">
+          <span class="kpi-label">Số buổi đã đánh</span>
+          <strong id="cornerTotalSessions" class="kpi-value">0 buổi</strong>
+        </div>
+        <div class="summary-kpi">
+          <span class="kpi-label">Tổng tiền đã chia</span>
+          <strong id="cornerTotalAmount" class="kpi-value kpi-primary">0 đ</strong>
+        </div>
+      </div>
+      <div class="summary-sub-row">
+        <span class="sub-paid">Đã thu: <strong id="cornerTotalPaid">0 đ</strong></span>
+        <span class="sub-unpaid">Còn thiếu: <strong id="cornerTotalUnpaid">0 đ</strong></span>
+      </div>
+      <button id="btnOpenDebtOverview" class="btn btn-sm btn-outline full-width" type="button">
+        Xem công nợ từng người
+      </button>
+    </div>
+  </aside>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- MODAL: HOST LOGIN -->
+  <div id="hostLoginModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="hostLoginTitle">
+    <div class="modal-backdrop" data-close-modal="hostLoginModal"></div>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="hostLoginTitle" class="modal-title">🔐 Đăng nhập quyền HOST</h3>
+        <button class="modal-close" type="button" data-close-modal="hostLoginModal">&times;</button>
+      </div>
+      <form id="hostLoginForm" class="modal-body">
+        <p class="modal-desc">
+          Nhập tài khoản HOST để mở chức năng thêm nhóm đánh, điền tiền, xoá và cài đặt VietQR.
+        </p>
+        <div class="form-group">
+          <label class="label" for="loginUsername">Tên đăng nhập</label>
+          <input id="loginUsername" class="input" type="text" placeholder="NguyenThanhNam" autocomplete="username" required />
+        </div>
+        <div class="form-group">
+          <label class="label" for="loginPassword">Mật khẩu</label>
+          <input id="loginPassword" class="input" type="password" placeholder="Nhập mật khẩu HOST" autocomplete="current-password" required />
+        </div>
+        <div id="loginError" class="form-error hidden"></div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-close-modal="hostLoginModal">Huỷ</button>
+          <button class="btn btn-host" type="submit">Đăng nhập HOST</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE / EDIT SESSION (HOST) -->
+  <div id="sessionModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="sessionModalTitle">
+    <div class="modal-backdrop" data-close-modal="sessionModal"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="sessionModalTitle" class="modal-title">+ Thêm nhóm đánh mới</h3>
+        <button class="modal-close" type="button" data-close-modal="sessionModal">&times;</button>
+      </div>
+      <form id="sessionForm" class="modal-body">
+        <input id="sessionFormId" type="hidden" />
+        <div class="form-grid-3">
+          <div class="form-group">
+            <label class="label" for="sessionDateInput">Ngày đánh *</label>
+            <input id="sessionDateInput" class="input" type="date" required />
+          </div>
+          <div class="form-group">
+            <label class="label" for="sessionTargetCountInput">Số lượng dự kiến</label>
+            <input id="sessionTargetCountInput" class="input" type="number" min="0" max="200" placeholder="VD: 8" />
+          </div>
+          <div class="form-group">
+            <label class="label" for="sessionTitleInput">Tên buổi / Sân</label>
+            <input id="sessionTitleInput" class="input" type="text" placeholder="VD: Tối Thứ 3 - Sân 2" maxlength="100" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="label" for="sessionNoteInput">Ghi chú buổi đánh</label>
+          <input id="sessionNoteInput" class="input" type="text" placeholder="VD: 19h-21h, thêm nước và ăn tối sau đánh" maxlength="160" />
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="items-editor-header">
+          <div>
+            <h4 class="subheading">💰 Các khoản chi tiêu (tự điền &amp; mỗi mục số lượng người riêng)</h4>
+            <p class="text-muted-sm">
+              Có thể để trống người chơi hoặc số tiền = 0 rồi mọi người tự add tên / HOST điền tiền sau.
+            </p>
+          </div>
+          <button id="btnAddFormItem" class="btn btn-sm btn-secondary" type="button">+ Thêm mục khác</button>
+        </div>
+
+        <div id="sessionItemsEditor" class="session-items-editor"></div>
+
+        <div class="session-total-preview">
+          <span>Tổng cộng dự kiến của buổi:</span>
+          <strong id="sessionFormTotalPreview">0 đ</strong>
+        </div>
+
+        <div id="sessionFormError" class="form-error hidden"></div>
+
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-close-modal="sessionModal">Huỷ</button>
+          <button id="btnSaveSession" class="btn btn-primary" type="submit">Lưu nhóm đánh</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: ADD SINGLE EXPENSE ITEM TO EXISTING SESSION (HOST) -->
+  <div id="addItemModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="addItemModalTitle">
+    <div class="modal-backdrop" data-close-modal="addItemModal"></div>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header">
+        <h3 id="addItemModalTitle" class="modal-title">+ Thêm khoản chi mới</h3>
+        <button class="modal-close" type="button" data-close-modal="addItemModal">&times;</button>
+      </div>
+      <form id="addItemForm" class="modal-body">
+        <input id="addItemSessionId" type="hidden" />
+        <div class="form-group">
+          <label class="label" for="addItemName">Tên khoản chi *</label>
+          <input id="addItemName" class="input" type="text" placeholder="VD: Tiền ăn sau buổi đánh, Tiền cầu..." required />
+        </div>
+        <div class="form-group">
+          <label class="label" for="addItemAmount">Số tiền (VNĐ)</label>
+          <input id="addItemAmount" class="input" type="number" min="0" step="1000" value="0" />
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="label" for="addItemSplitMode">Cách chia</label>
+            <select id="addItemSplitMode" class="input">
+              <option value="auto">Tự động theo người chọn</option>
+              <option value="fixed">Cố định số người chia</option>
+            </select>
+          </div>
+          <div id="addItemHeadcountGroup" class="form-group hidden">
+            <label class="label" for="addItemHeadcount">Số người chia</label>
+            <input id="addItemHeadcount" class="input" type="number" min="1" max="200" value="4" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-close-modal="addItemModal">Huỷ</button>
+          <button class="btn btn-primary" type="submit">Thêm khoản</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: PICK MEMBERS FOR AN ITEM -->
+  <div id="itemPickerModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="itemPickerTitle">
+    <div class="modal-backdrop" data-close-modal="itemPickerModal"></div>
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <div>
+          <h3 id="itemPickerTitle" class="modal-title">+ Thêm người vào mục</h3>
+          <p id="itemPickerSubtitle" class="modal-subtitle"></p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="itemPickerModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="picker-quick-add">
+          <input id="pickerQuickMemberName" class="input" type="text" placeholder="Chưa có tên? Nhập tên mới để thêm nhanh..." maxlength="50" />
+          <button id="btnPickerQuickAdd" class="btn btn-secondary" type="button">+ Thêm tên</button>
+        </div>
+
+        <input id="pickerSearch" class="input" type="search" placeholder="Tìm tên thành viên..." />
+
+        <div id="pickerNotice" class="picker-notice"></div>
+
+        <div id="itemPickerList" class="picker-checkbox-list"></div>
+
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-close-modal="itemPickerModal">Đóng</button>
+          <button id="btnSaveItemPicker" class="btn btn-primary" type="button">Xác nhận thêm vào mục</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: QUICK REGISTER INTO SESSION (SELF-REGISTER FRIENDLY) -->
+  <div id="quickRegisterModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="quickRegisterTitle">
+    <div class="modal-backdrop" data-close-modal="quickRegisterModal"></div>
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <div>
+          <h3 id="quickRegisterTitle" class="modal-title">🙋 Tự đăng ký tên vào buổi đánh</h3>
+          <p id="quickRegisterSubtitle" class="modal-subtitle"></p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="quickRegisterModal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-group">
+          <label class="label">1. Chọn tên của bạn (có thể chọn nhiều người)</label>
+          <div class="picker-quick-add">
+            <input id="qrQuickMemberName" class="input" type="text" placeholder="Chưa có tên? Thêm tên mới..." maxlength="50" />
+            <button id="btnQrQuickAdd" class="btn btn-secondary" type="button">+ Thêm tên</button>
+          </div>
+          <div id="quickRegMembersList" class="chip-select-grid"></div>
+        </div>
+
+        <div class="form-group">
+          <label class="label">2. Chọn các mục bạn tham gia trong buổi này</label>
+          <div id="quickRegItemsList" class="quick-items-checklist"></div>
+        </div>
+
+        <p class="text-muted-sm">
+          Lưu ý: Sau khi bấm đăng ký, ở chế độ Người tự đăng kí sẽ không tự xoá được. Nếu tick nhầm hãy <strong>LIÊN HỆ RIÊNG NAM ĐỂ XOÁ</strong>.
+        </p>
+
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-close-modal="quickRegisterModal">Huỷ</button>
+          <button id="btnSaveQuickRegister" class="btn btn-primary" type="button">Xác nhận đăng ký</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: PAYMENT & CHIA ĐẦU NGƯỜI & VIETQR -->
+  <div id="paymentModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="paymentModalTitle">
+    <div class="modal-backdrop" data-close-modal="paymentModal"></div>
+    <div class="modal-dialog modal-xl">
+      <div class="modal-header">
+        <div>
+          <h3 id="paymentModalTitle" class="modal-title">💳 Thanh toán &amp; Chia đầu người</h3>
+          <p id="paymentModalSubtitle" class="modal-subtitle"></p>
+        </div>
+        <button class="modal-close" type="button" data-close-modal="paymentModal">&times;</button>
+      </div>
+      <div class="modal-body payment-modal-body">
+        <!-- Live "Thanh toán cho:" Banner -->
+        <div id="paymentForBanner" class="payment-for-banner">
+          <span class="payment-for-label">Thanh toán cho:</span>
+          <strong id="paymentForBannerNames">Chưa chọn người</strong>
+        </div>
+
+        <!-- Form View -->
+        <div id="paymentFormView" class="payment-layout">
+          <!-- Left column: Per-person split + Thanh toán cho multi-select -->
+          <div class="payment-left">
+            <div class="payment-section-box">
+              <div class="box-header">
+                <h4>1. Chọn &lt;Thanh toán cho&gt; (1 hoặc nhiều người)</h4>
+                <div class="box-actions">
+                  <button id="btnPaySelectAllUnpaid" class="btn btn-xs btn-secondary" type="button">Chọn tất cả chưa đóng</button>
+                  <button id="btnPayClearSelection" class="btn btn-xs btn-outline" type="button">Bỏ chọn</button>
+                </div>
+              </div>
+              <div id="payForList" class="pay-for-list"></div>
+            </div>
+
+            <div class="payment-section-box">
+              <h4>2. Người nộp &amp; Tiêu đề tự động</h4>
+              <div class="form-group">
+                <label class="label" for="payerNameInput">Tên người nộp</label>
+                <input id="payerNameInput" class="input" type="text" placeholder="VD: Minh (hoặc Minh trả hộ Hùng)" maxlength="60" />
+              </div>
+              <div class="form-group">
+                <label class="label" for="paymentTitleInput">Tiêu đề tự động (Tên người thanh toán + Ngày)</label>
+                <input id="paymentTitleInput" class="input" type="text" placeholder="VD: Minh 15/12/2026" maxlength="70" />
+              </div>
+              <div class="form-group">
+                <label class="label" for="paymentNoteInput">Ghi chú thêm (tuỳ chọn)</label>
+                <input id="paymentNoteInput" class="input" type="text" placeholder="VD: Đã ck qua MB Bank" maxlength="100" />
+              </div>
+              <div class="total-due-box">
+                <span>Tổng tiền cần chuyển:</span>
+                <strong id="paymentTotalAmount">0 đ</strong>
+              </div>
+              <div id="paymentSelectedBreakdown" class="selected-breakdown"></div>
+            </div>
+          </div>
+
+          <!-- Right column: VietQR & Host QR Image -->
+          <div class="payment-right">
+            <div class="qr-tabs">
+              <button id="tabVietQr" class="qr-tab active" type="button">VietQR Tự động</button>
+              <button id="tabHostQr" class="qr-tab" type="button">Ảnh QR của Host</button>
+            </div>
+
+            <div id="vietQrPanel" class="qr-panel">
+              <div id="vietQrImageWrap" class="qr-image-box"></div>
+              <div id="vietQrDetails" class="bank-info-card"></div>
+            </div>
+
+            <div id="hostQrPanel" class="qr-panel hidden">
+              <div id="hostQrImageWrap" class="qr-image-box"></div>
+              <div id="hostQrDetails" class="bank-info-card"></div>
+            </div>
+
+            <div class="payment-confirm-bar">
+              <button id="btnConfirmPayment" class="btn btn-primary btn-lg full-width" type="button">
+                📤 Tôi đã chuyển khoản
+              </button>
+              <p id="paymentConfirmHint" class="text-muted-sm text-center"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Status / Waiting for Confirmation View -->
+        <div id="paymentStatusView" class="payment-status-view hidden">
+          <div id="paymentStatusCard" class="payment-status-card status-pending">
+            <div id="paymentStatusIcon" class="status-big-icon">⏳</div>
+            <h4 id="paymentStatusTitle" class="status-big-title">Đang chờ xác nhận đã nhận tiền...</h4>
+            <p id="paymentStatusDesc" class="modal-desc"></p>
+            <div id="paymentStatusDetails" class="bank-info-card"></div>
+            <div class="modal-footer centered">
+              <button id="btnPayAnother" class="btn btn-outline" type="button">Thanh toán tiếp người khác</button>
+              <button id="btnHostConfirmNow" class="btn btn-primary hidden" type="button">✅ HOST xác nhận đã nhận tiền</button>
+              <button class="btn btn-secondary" type="button" data-close-modal="paymentModal">Đóng</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: HOST SETTINGS & QR CONFIG -->
+  <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+    <div class="modal-backdrop" data-close-modal="settingsModal"></div>
+    <div class="modal-dialog modal-lg">
+      <div class="modal-header">
+        <h3 id="settingsModalTitle" class="modal-title">⚙️ Cài đặt HOST, VietQR &amp; Ảnh QR</h3>
+        <button class="modal-close" type="button" data-close-modal="settingsModal">&times;</button>
+      </div>
+      <form id="settingsForm" class="modal-body">
+        <div class="form-group">
+          <label class="label" for="settingClubName">Tên nhóm cầu lông</label>
+          <input id="settingClubName" class="input" type="text" maxlength="80" />
+        </div>
+
+        <div class="divider"></div>
+        <h4 class="subheading">🏦 Cấu hình tài khoản VietQR tự động</h4>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="label" for="settingBankId">Ngân hàng</label>
+            <select id="settingBankId" class="input"></select>
+          </div>
+          <div class="form-group">
+            <label class="label" for="settingAccountNo">Số tài khoản</label>
+            <input id="settingAccountNo" class="input" type="text" placeholder="VD: 0123456789" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-group">
+            <label class="label" for="settingAccountName">Tên chủ tài khoản (không dấu)</label>
+            <input id="settingAccountName" class="input" type="text" placeholder="NGUYEN THANH NAM" />
+          </div>
+          <div class="form-group">
+            <label class="label" for="settingQrTemplate">Giao diện VietQR</label>
+            <select id="settingQrTemplate" class="input">
+              <option value="compact2">Compact 2 (Kèm logo &amp; thông tin)</option>
+              <option value="compact">Compact (Gọn)</option>
+              <option value="qr_only">Chỉ mã QR</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <h4 class="subheading">🖼️ Tải lên ảnh QR riêng của Host ("tôi sẽ đưa ảnh sau")</h4>
+        <div class="qr-upload-row">
+          <div id="settingQrPreview" class="qr-upload-preview">Chưa có ảnh QR</div>
+          <div class="qr-upload-controls">
+            <input id="settingQrFileInput" class="input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" />
+            <p class="text-muted-sm">Chọn ảnh mã QR ngân hàng/MoMo của Nam để hiển thị trong mục Thanh toán.</p>
+            <button id="btnClearHostQr" class="btn btn-sm btn-outline" type="button">Xoá ảnh QR hiện tại</button>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <h4 class="subheading">✅ Xác minh nhận tiền &amp; Tự động qua Webhook ngân hàng</h4>
+        <div class="form-group">
+          <label class="label" for="settingVerifyMode">Chế độ báo thanh toán thành công</label>
+          <select id="settingVerifyMode" class="input">
+            <option value="host_confirm">Phải xác nhận nhận tiền (HOST duyệt hoặc Webhook) mới báo thành công (Khuyên dùng)</option>
+            <option value="auto_webhook">Tự động nhận diện tiền vào qua Webhook (SePay / Casso) + kèm mã đối chiếu</option>
+            <option value="instant">Tự xác nhận ngay lập tức (tin tưởng nội bộ)</option>
+          </select>
+          <p class="text-muted-sm">
+            Lưu ý: VietQR tĩnh chỉ tạo mã quét. Để tự động 100% báo thành công khi tiền vào tài khoản, hãy kết nối dịch vụ Webhook ngân hàng (như SePay hoặc Casso) trỏ về đường dẫn dưới đây.
+          </p>
+        </div>
+
+        <div class="webhook-info-box">
+          <div class="bank-info-row">
+            <span>Webhook URL:</span>
+            <span>
+              <code id="settingWebhookUrl">/api/webhooks/bank-transfer</code>
+              <button id="btnCopyWebhookUrl" class="btn btn-xs btn-outline" type="button">Copy</button>
+            </span>
+          </div>
+          <div class="bank-info-row">
+            <span>Webhook Secret / API Key:</span>
+            <span>
+              <code id="settingWebhookSecret">...</code>
+              <button id="btnCopyWebhookSecret" class="btn btn-xs btn-outline" type="button">Copy</button>
+              <button id="btnRegenWebhookSecret" class="btn btn-xs btn-outline" type="button">Đổi mã</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <h4 class="subheading">🔑 Bảo mật &amp; Dữ liệu</h4>
+        <div class="form-group">
+          <label class="label" for="settingNewPassword">Đổi mật khẩu HOST mới (để trống nếu giữ nguyên)</label>
+          <input id="settingNewPassword" class="input" type="password" placeholder="Mặc định hiện tại: Tn20122007" autocomplete="new-password" />
+        </div>
+
+        <div class="danger-zone">
+          <div>
+            <strong>Làm mới danh sách buổi đánh</strong>
+            <p class="text-muted-sm">Xoá toàn bộ buổi đánh (bao gồm buổi mẫu ban đầu) để bắt đầu lại từ đầu.</p>
+          </div>
+          <button id="btnClearAllSessions" class="btn btn-danger" type="button">Xoá hết các buổi</button>
+        </div>
+
+        <div class="modal-footer">
+          <button class="btn btn-outline" type="button" data-close-modal="settingsModal">Đóng</button>
+          <button class="btn btn-primary" type="submit">Lưu cài đặt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: OVERALL MEMBER DEBT SUMMARY -->
+  <div id="debtOverviewModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="debtOverviewTitle">
+    <div class="modal-backdrop" data-close-modal="debtOverviewModal"></div>
+    <div class="modal-dialog modal-md">
+      <div class="modal-header">
+        <h3 id="debtOverviewTitle" class="modal-title">📊 Tổng kết công nợ theo thành viên</h3>
+        <button class="modal-close" type="button" data-close-modal="debtOverviewModal">&times;</button>
+      </div>
+      <div id="debtOverviewBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- MODAL: RESTRICTED DELETE ALERT ("LIÊN HỆ RIÊNG NAM ĐỂ XOÁ") -->
+  <div id="restrictedDeleteModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="restrictedDeleteTitle">
+    <div class="modal-backdrop" data-close-modal="restrictedDeleteModal"></div>
+    <div class="modal-dialog modal-sm">
+      <div class="modal-header modal-header-danger">
+        <h3 id="restrictedDeleteTitle" class="modal-title">🔒 Không thể tự xoá</h3>
+        <button class="modal-close" type="button" data-close-modal="restrictedDeleteModal">&times;</button>
+      </div>
+      <div class="modal-body text-center">
+        <div class="restricted-badge">LIÊN HỆ RIÊNG NAM ĐỂ XOÁ</div>
+        <p class="modal-desc">
+          Bạn đang ở chế độ <strong>Người tự đăng kí</strong> nên chỉ có thể thêm tên và thanh toán, không thể xoá thành viên, buổi đánh hay tên đã đăng ký.
+        </p>
+        <div class="modal-footer centered">
+          <button class="btn btn-outline" type="button" data-close-modal="restrictedDeleteModal">Đã hiểu</button>
+          <button id="btnRestrictedSwitchHost" class="btn btn-host" type="button">🔐 Đăng nhập HOST</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

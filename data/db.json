@@ -1,0 +1,51 @@
+{
+  "settings": {
+    "clubName": "Nhóm Cầu Lông Chung",
+    "hostUsername": "NguyenThanhNam",
+    "hostPasswordHash": "scrypt:9c1a6781ac5db972562ef632063757aa:71ba44e56fbdd14b11eea27e2138534c42e997a38d13d277917a1079ada676afad2cf663194e909e65089b7e16ca82b6c62392bc73c592683c222e3804dd1c91",
+    "authSecret": "6503209c930814a345dd03943f0b77b8778893e656c57b8f190fa2eae89197cc",
+    "bankId": "970422",
+    "bankName": "MB Bank (Quân Đội)",
+    "accountNo": "0838179246",
+    "accountName": "NGUYEN THANH NAM",
+    "qrTemplate": "compact2",
+    "hostQrImage": "",
+    "contactMessage": "LIÊN HỆ RIÊNG NAM ĐỂ XOÁ",
+    "isSampleData": false,
+    "webhookSecret": "f3dd0282120197d13e374822",
+    "paymentVerifyMode": "host_confirm"
+  },
+  "members": [
+    {
+      "id": "m_mxo9tsmb_2f751f",
+      "name": "Nguyễn Thành Nam",
+      "note": "",
+      "createdAt": "2026-12-15T05:38:42.083Z"
+    },
+    {
+      "id": "m_mxo9vd27_b00899",
+      "name": "Nguyễn Đức Anh Thư",
+      "note": "",
+      "createdAt": "2026-12-15T05:39:55.231Z"
+    },
+    {
+      "id": "m_mxo9vmgc_dd447f",
+      "name": "Trương Đình Huy",
+      "note": "",
+      "createdAt": "2026-12-15T05:40:07.404Z"
+    },
+    {
+      "id": "m_mxo9vz1c_6b5015",
+      "name": "Trần Văn Bảo",
+      "note": "",
+      "createdAt": "2026-12-15T05:40:23.712Z"
+    },
+    {
+      "id": "m_mxo9w3sr_772f40",
+      "name": "Trần Thị Hà Lan",
+      "note": "",
+      "createdAt": "2026-12-15T05:40:29.883Z"
+    }
+  ],
+  "sessions": []
+}
